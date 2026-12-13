@@ -3,7 +3,7 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: [site/**, slathook/**, bracket/shelf_geom.py, tools/build_site.py, tools/prusa/cfg_extruded.ini, .github/workflows/pages.yml]
+    paths: [site/**, slathook/**, bracket/shelf_geom.py, rack/rack_geom.py, site/rack/**, tools/build_site.py, tools/prusa/cfg_extruded.ini, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:

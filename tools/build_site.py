@@ -15,6 +15,7 @@ PY = {                                    # browser path under _site/py/ -> repo
     "slathook/__init__.py": "slathook/__init__.py",
     "slathook/profile.py": "slathook/profile.py",
     "shelf_geom.py": "bracket/shelf_geom.py",
+    "rack_geom.py": "rack/rack_geom.py",
 }
 
 if OUT.exists():

@@ -20,6 +20,13 @@ All STLs are in print orientation, with no supports needed.
 | <img src="docs/img/sleeve_4.png" width="160"> | [`ptfe/stl/sleeve_4.stl`](ptfe/stl/sleeve_4.stl) | Standalone bundling sleeve for 4 tubes. |
 | <img src="docs/img/sleeve_5.png" width="160"> | [`ptfe/stl/sleeve_5.stl`](ptfe/stl/sleeve_5.stl) | Standalone bundling sleeve for 5 tubes. |
 | <img src="docs/img/fit_test.png" width="160"> | [`hook/fit_test.stl`](hook/fit_test.stl) | Hook fit coupon. It prints in a few minutes; check it seats and doesn't wobble before you print real parts. |
+| | [`keepers/stl/keeper_usbc.stl`](keepers/stl/keeper_usbc.stl) | Hanging keeper with 2 chamfered bores for USB-C plug ends. Push the plug in from the front; friction holds it. |
+| | [`keepers/stl/keeper_lightning.stl`](keepers/stl/keeper_lightning.stl) | Hanging keeper with 2 bores for Lightning plug ends. |
+| | [`keepers/stl/keeper_barrel.stl`](keepers/stl/keeper_barrel.stl) | Hanging keeper with 2 bores for 5.5 × 2.1 mm DC barrel plugs. |
+| | [`keepers/stl/keeper_sd.stl`](keepers/stl/keeper_sd.stl) | Hanging keeper with 1 flared slot for an SD card. |
+| | [`keepers/stl/keeper_microsd.stl`](keepers/stl/keeper_microsd.stl) | Hanging keeper with 2 flared slots for microSD cards. |
+| | [`keepers/stl/keeper_label.stl`](keepers/stl/keeper_label.stl) | Hanging keeper with 1 flared slot for a stack of labels/tags. |
+| | [`keepers/stl/keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) | Insert-force coupon for the bore keepers: 9 bores sweeping the fit around each connector's nominal. Print it first, find the bore that holds with a firm but one-hand pull, and use that fit for your keepers. |
 
 PTFE holes are 4.4 mm (a sliding fit for 4 mm OD tube in PETG) at 6.6 mm pitch, chamfered at both ends.
 
@@ -73,6 +80,27 @@ Rules for new accessories:
   `uv run python -m slathook.tiltsim`. It does a 2D search of the tilt-in motion.
   [`slathook/history.py`](slathook/history.py) has every shape tried and what each fit test showed.
 
+## Small-parts keepers (`keepers/`)
+
+Parametric-bore keepers for the things that wander: cable ends, cards, labels. Every keeper
+hangs from the standard hook (independent hanging — no new rail geometry to validate), and the
+bore diameter is the primary parameter; the number of bores/slots per block is parametric too.
+
+Two retention mechanisms, both extensions of the proven chamfered-bore language:
+
+- **Bore keepers** (USB-C, Lightning, barrel jacks): the plug is pushed into a chamfered
+  through-bore from the front and held by friction. The bore starts at the plug's nominal
+  cross-section + 0.2 mm — but printed fits are empirical, so print
+  [`keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) first: it sweeps ±0.3 mm around
+  each family's nominal (left to right: USB-C, Lightning, barrel, three bores each) and tells
+  you which fit holds with a firm but one-hand pull.
+- **Slot keepers** (SD, microSD, labels/tags): the part stands in an open-top slot with 45°
+  lead-in flares, held by slot friction and gravity, protruding far enough to grab.
+
+The loads are light — no FEA rating, unlike the shelf bracket. Rebuild everything with
+`uv run python keepers/keeper_gen.py`; its `__main__` re-checks bore sizes against the nominal
+connector dimensions, chamfer/flare presence, walls, and tilt-in for every hanging variant.
+
 ## Shelf bracket study (`bracket/`)
 
 A physics-driven search for the strongest shelf bracket per gram of plastic: a small 2D FEA
@@ -117,6 +145,7 @@ uv run python shelf_gen.py 215 230                          # the biggest that f
 slathook/   the reusable hook package: hook.py (profile + helpers), tiltsim.py, history.py
 hook/       generated hook files: DXF/SVG profile, STEP bodies, fit-test STL + 3MF
 ptfe/       PTFE parts: ptfe_mount.py, stl/, print plate 3MF
+keepers/    small-parts keepers: keeper_gen.py, stl/ (bore + slot keepers, fit coupon)
 bracket/    shelf bracket study: FEA solver, optimizers, designs, report
 tools/      make_3mf.py (packs STLs into a PrusaSlicer project), render.py, prusa/*.ini configs
 docs/img/   README images

@@ -22,15 +22,13 @@ All STLs are in print orientation, with no supports needed.
 | <img src="docs/img/fit_test.png" width="160"> | [`hook/fit_test.stl`](hook/fit_test.stl) | Hook fit coupon. It prints in a few minutes; check it seats and doesn't wobble before you print real parts. |
 | <img src="docs/img/spool_bracket.png" width="160"> | [`spool/stl/spool_bracket.stl`](spool/stl/spool_bracket.stl) | Filament-spool holder bracket. Hooks into a slatwall slot and hangs below it, with a bore + rear counterbore for the axle's snap barb. Prints on its side. |
 | <img src="docs/img/spool_axle.png" width="160"> | [`spool/stl/spool_axle.stl`](spool/stl/spool_axle.stl) | Split snap axle for a ~1 kg spool. The spool rides on the journal and unwinds freely; push the axle in from the front until it clicks. Prints standing, no supports. |
-| | [`keepers/stl/keeper_usbc.stl`](keepers/stl/keeper_usbc.stl) | Hanging keeper with 2 chamfered bores for USB-C plug ends. Push the plug in from the front; friction holds it. |
-| | [`keepers/stl/keeper_lightning.stl`](keepers/stl/keeper_lightning.stl) | Hanging keeper with 2 bores for Lightning plug ends. |
-| | [`keepers/stl/keeper_barrel.stl`](keepers/stl/keeper_barrel.stl) | Hanging keeper with 2 bores for 5.5 × 2.1 mm DC barrel plugs. |
-| | [`keepers/stl/keeper_sd.stl`](keepers/stl/keeper_sd.stl) | Hanging keeper with 1 flared slot for an SD card. |
-| | [`keepers/stl/keeper_microsd.stl`](keepers/stl/keeper_microsd.stl) | Hanging keeper with 2 flared slots for microSD cards. |
-| | [`keepers/stl/keeper_label.stl`](keepers/stl/keeper_label.stl) | Hanging keeper with 1 flared slot for a stack of labels/tags. |
-| | [`keepers/stl/keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) | Insert-force coupon for the bore keepers: 9 bores sweeping ±0.3 mm around each connector's shipped bore (nominal + 0.2 mm), so the middle bore of each family is exactly what the keepers ship at. Print it first, find the bore that holds with a firm but one-hand pull, and read that result as an offset on the 0.2 mm fit for your keepers. |
-
-*(Keeper previews arrive with the C2 print outputs.)*
+| <img src="docs/img/keeper_usbc.png" width="160"> | [`keepers/stl/keeper_usbc.stl`](keepers/stl/keeper_usbc.stl) | Hanging keeper with 2 chamfered bores for USB-C plug ends. Push the plug in from the front; friction holds it. |
+| <img src="docs/img/keeper_lightning.png" width="160"> | [`keepers/stl/keeper_lightning.stl`](keepers/stl/keeper_lightning.stl) | Hanging keeper with 2 bores for Lightning plug ends. |
+| <img src="docs/img/keeper_barrel.png" width="160"> | [`keepers/stl/keeper_barrel.stl`](keepers/stl/keeper_barrel.stl) | Hanging keeper with 2 bores for 5.5 × 2.1 mm DC barrel plugs. |
+| <img src="docs/img/keeper_sd.png" width="160"> | [`keepers/stl/keeper_sd.stl`](keepers/stl/keeper_sd.stl) | Hanging keeper with 1 flared slot for an SD card. |
+| <img src="docs/img/keeper_microsd.png" width="160"> | [`keepers/stl/keeper_microsd.stl`](keepers/stl/keeper_microsd.stl) | Hanging keeper with 2 flared slots for microSD cards. |
+| <img src="docs/img/keeper_label.png" width="160"> | [`keepers/stl/keeper_label.stl`](keepers/stl/keeper_label.stl) | Hanging keeper with 1 flared slot for a stack of labels/tags. |
+| <img src="docs/img/keeper_fit_test.png" width="160"> | [`keepers/stl/keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) | Insert-force coupon for the bore keepers: 9 bores sweeping ±0.3 mm around each connector's shipped bore (nominal + 0.2 mm), so the middle bore of each family is exactly what the keepers ship at. Print it first, find the bore that holds with a firm but one-hand pull, and read that result as an offset on the 0.2 mm fit for your keepers. |
 
 PTFE holes are 4.4 mm (a sliding fit for 4 mm OD tube in PETG) at 6.6 mm pitch, chamfered at both ends.
 
@@ -42,6 +40,8 @@ Ready-made PrusaSlicer projects (MK4 Input Shaper, HF0.6 nozzle, Prusament PETG,
 - [`hook/hook_fit_test.3mf`](hook/hook_fit_test.3mf): the fit coupon at 0.40 mm layers.
 - [`spool/out/print/spool_plate.3mf`](spool/out/print/spool_plate.3mf): spool bracket + snap axle,
   0.40 mm structural PETG.
+- [`keepers/out/print/keepers_plate.3mf`](keepers/out/print/keepers_plate.3mf): the whole keeper
+  family — 2× each hanging keeper plus the fit coupon — 0.40 mm layers.
 
 ## Filament spool holder (`spool/`)
 
@@ -141,6 +141,12 @@ sleeve. So the coupon measures ideal roundness, but the keepers' horizontal bore
 round tops when extruding, the same guidance `rack/rack_geom.py` gives for its horizontal
 holes.
 
+**Print the whole family at once:**
+[`keepers_plate.3mf`](keepers/out/print/keepers_plate.3mf) packs 2× each hanging keeper plus
+the fit coupon onto one MK4 bed (0.40 mm layers, light-duty config
+`tools/prusa/cfg_keepers.ini`); delete the variants you don't need in PrusaSlicer before
+slicing.
+
 The loads are light — no FEA rating, unlike the shelf bracket. Rebuild everything with
 `uv run python keepers/keeper_gen.py`; its `__main__` re-checks the *built* bore diameters
 with mid-depth solid probes (not just the nominal arithmetic), chamfer/flare presence,
@@ -208,7 +214,7 @@ uv run python shelf_gen.py 215 230                          # the biggest that f
 slathook/   the reusable hook package: hook.py (profile + helpers), tiltsim.py, history.py
 hook/       generated hook files: DXF/SVG profile, STEP bodies, fit-test STL + 3MF
 ptfe/       PTFE parts: ptfe_mount.py, stl/, print plate 3MF
-keepers/    small-parts keepers: keeper_gen.py, stl/ (bore + slot keepers, fit coupon)
+keepers/    small-parts keepers: keeper_gen.py, stl/, out/print/ print plate 3MF
 spool/      filament spool holder: spool_holder.py, stl/, print plate 3MF
 rack/       hand-tool rack: shared geometry (rack_geom.py), tool dataset, browser table generator
 bracket/    shelf bracket study: FEA solver, optimizers, designs, report

@@ -4,6 +4,7 @@
   ptfe/   PTFE parts: STLs + print plate 3MF
   spool/  filament spool holder: STLs + print plate 3MF
   keepers/ small-parts keepers: STLs + print plate 3MF
+  rack/   hand-tool rack: STLs + print plate 3MF
   docs/   README preview images
 """
 import subprocess, sys
@@ -33,8 +34,15 @@ run("keepers/keeper_gen.py")
 run("tools/make_3mf.py", "keepers/out/print/keepers_plate.3mf", "tools/prusa/cfg_keepers.ini",
     *(f"{k}keeper_{n}.stl:2" for n in ("usbc", "lightning", "barrel", "sd", "microsd", "label")),
     f"{k}keeper_fit_test.stl:1")
+r = "rack/stl/"
+run("rack/rack_gen.py")
+run("tools/make_3mf.py", "rack/out/print/rack_plate.3mf", "tools/prusa/cfg_rack.ini",
+    *(f"{r}rack_{n}.stl:1" for n in ("hex", "bits", "driver", "wrench", "pliers")),
+    f"{r}rack_fit_coupon.stl:1")
 run("tools/render.py", "docs/img", "hook/fit_test.stl@mounted", p + "swivel_base.stl@mounted",
     p + "swivel_guide_5.stl", *(f"{p}sleeve_{n}.stl" for n in (2, 3, 4, 5)),
     "spool/stl/spool_bracket.stl@mounted", "spool/stl/spool_axle.stl",
     *(f"{k}keeper_{n}.stl@mounted" for n in ("usbc", "lightning", "barrel", "sd", "microsd", "label")),
-    f"{k}keeper_fit_test.stl")
+    f"{k}keeper_fit_test.stl",
+    *(f"{r}rack_{n}.stl@mounted" for n in ("hex", "bits", "driver", "wrench", "pliers")),
+    f"{r}rack_fit_coupon.stl")

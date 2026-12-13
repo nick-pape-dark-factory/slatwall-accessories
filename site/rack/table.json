@@ -1,0 +1,206 @@
+{
+ "about": "Hand-tool rack dataset and constants for the browser configurator, precomputed offline by rack/rack_table.py from rack/sizes.json and rack/rack_geom.py. Sizes are nominal defaults, not measurements of any one user's tools -- retention is empirical: print the fit coupon (piece B2) before trusting them.",
+ "units": "mm",
+ "constants": {
+  "top": 8.0,
+  "max_width": 220.0,
+  "max_height": 200.0,
+  "edge": 6.0,
+  "web": 2.4,
+  "depth": 24.0,
+  "corner_r": 3.0,
+  "socket_drop": 2.0,
+  "socket_clearance": 0.4,
+  "cradle_clearance": 0.8,
+  "cradle_seat": -18.0,
+  "cradle_len": 16.0,
+  "flare": 1.5,
+  "flare_h": 4.0,
+  "tall": 125.0,
+  "slot_pitch": 120.65,
+  "slot_open": 10.0
+ },
+ "families": {
+  "hex": {
+   "label": "Hex keys",
+   "shape": "hex",
+   "measure": "across-flats of the key",
+   "retention": "snap",
+   "provenance": "Metric hex-key sizes per DIN 911; 1.5-10 mm covers the everyday range of a common set. The socket is a hex bore at across-flats + rack_geom.SOCKET_CLEARANCE, which also keeps the key from rotating. Measure your own keys: rounded/worn keys grip looser.",
+   "tools": [
+    {
+     "name": "1.5 mm",
+     "size": 1.5
+    },
+    {
+     "name": "2 mm",
+     "size": 2.0
+    },
+    {
+     "name": "2.5 mm",
+     "size": 2.5
+    },
+    {
+     "name": "3 mm",
+     "size": 3.0
+    },
+    {
+     "name": "4 mm",
+     "size": 4.0
+    },
+    {
+     "name": "5 mm",
+     "size": 5.0
+    },
+    {
+     "name": "6 mm",
+     "size": 6.0
+    },
+    {
+     "name": "8 mm",
+     "size": 8.0
+    },
+    {
+     "name": "10 mm",
+     "size": 10.0
+    }
+   ]
+  },
+  "bits": {
+   "label": "Driver bits",
+   "shape": "hex",
+   "measure": "shank across-flats",
+   "retention": "snap",
+   "provenance": "Standard 1/4 in hex bit shanks: 6.35 mm (0.25 in) across-flats, shared by essentially every bit in a common set (including impact bits), so the rack holds bits by the shank and leaves the business end free. One socket size covers a whole set.",
+   "tools": [
+    {
+     "name": "1/4 in hex shank",
+     "size": 6.35
+    }
+   ]
+  },
+  "driver": {
+   "label": "Screwdriver shafts",
+   "shape": "round",
+   "measure": "shaft diameter",
+   "retention": "snap",
+   "provenance": "Nominal round-shank diameters for common drivers: precision/eyeglass ~4 mm, standard ~6 mm (a typical #2 Phillips measures ~6.3 mm at the round shank), heavy/stubby ~8 mm. Round bores cannot anti-rotate a shaft -- fine for wall storage. Measure your own drivers.",
+   "tools": [
+    {
+     "name": "precision, 4 mm",
+     "size": 4.0
+    },
+    {
+     "name": "standard, 6 mm",
+     "size": 6.0
+    },
+    {
+     "name": "heavy/stubby, 8 mm",
+     "size": 8.0
+    }
+   ]
+  },
+  "wrench": {
+   "label": "Wrenches",
+   "shape": "cradle",
+   "measure": "jaw width (the marked size)",
+   "retention": "cradle",
+   "provenance": "Marked wrench size = the jaw across-flats it grips. Metric 6-19 mm is the common combination-wrench range; SAE entries are given in mm (1/4 = 6.35, 3/8 = 9.53, 1/2 = 12.7, 5/8 = 15.88). This is a common subset -- add sizes as the collection grows (count/width are parametric). The cradle opening is jaw width + rack_geom.CRADLE_CLEARANCE; open cradles rely on gravity + friction, so the B2 fit coupon decides the final clearance.",
+   "tools": [
+    {
+     "name": "6 mm",
+     "size": 6.0
+    },
+    {
+     "name": "8 mm",
+     "size": 8.0
+    },
+    {
+     "name": "10 mm",
+     "size": 10.0
+    },
+    {
+     "name": "13 mm",
+     "size": 13.0
+    },
+    {
+     "name": "17 mm",
+     "size": 17.0
+    },
+    {
+     "name": "19 mm",
+     "size": 19.0
+    },
+    {
+     "name": "1/4 in",
+     "size": 6.35
+    },
+    {
+     "name": "3/8 in",
+     "size": 9.53
+    },
+    {
+     "name": "1/2 in",
+     "size": 12.7
+    },
+    {
+     "name": "5/8 in",
+     "size": 15.88
+    }
+   ]
+  },
+  "pliers": {
+   "label": "Pliers",
+   "shape": "cradle",
+   "measure": "head (jaw) width",
+   "retention": "cradle",
+   "provenance": "Typical head widths for common pliers: needle-nose 6 in ~12 mm across the jaws, combination 8 in ~25 mm, linesman 10 in ~30 mm. Head widths vary a lot by maker -- measure yours. The cradle opening is head width + rack_geom.CRADLE_CLEARANCE.",
+   "tools": [
+    {
+     "name": "needle-nose, 6 in",
+     "size": 12.0
+    },
+    {
+     "name": "combination, 8 in",
+     "size": 25.0
+    },
+    {
+     "name": "linesman, 10 in",
+     "size": 30.0
+    }
+   ]
+  }
+ },
+ "defaults": {
+  "hex": {
+   "n": 9,
+   "width": 76.8,
+   "height": 28.0,
+   "second_hook": false
+  },
+  "bits": {
+   "n": 1,
+   "width": 18.8,
+   "height": 23.8,
+   "second_hook": false
+  },
+  "driver": {
+   "n": 3,
+   "width": 36.0,
+   "height": 24.4,
+   "second_hook": false
+  },
+  "wrench": {
+   "n": 10,
+   "width": 189.1,
+   "height": 42.0,
+   "second_hook": false
+  },
+  "pliers": {
+   "n": 3,
+   "width": 95.2,
+   "height": 42.0,
+   "second_hook": false
+  }
+ }
+}

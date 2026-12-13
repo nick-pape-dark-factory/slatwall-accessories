@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slatwall Hand-Tool Rack Configurator</title>
+<meta name="description" content="Configure a parametric slatwall rack for hex keys, bits, drivers, wrenches and pliers, preview it on the wall, and download it as STL or a ready-to-slice 3MF.">
+<link rel="stylesheet" href="../common/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js"></script>
+</head>
+<body>
+<header>
+  <h1>Hand-tool rack configurator</h1>
+  <p>A parametric socket/cradle rack for the tools you actually own, hung from the standard slatwall hook. Verified to fit ProSlat carbon fiber slatwall. <a href="../">All generators</a></p>
+</header>
+<main>
+  <div class="app">
+    <section class="panel" aria-label="Rack settings">
+      <h2>Tools</h2>
+      <div class="field">
+        <div class="seg" id="fam" role="group" aria-label="Tool family"></div>
+        <small id="fam-note"></small>
+      </div>
+      <div class="field">
+        <label>T slots <span id="count-in"></span></label>
+        <div id="tools"></div>
+        <details style="margin-top:6px"><summary>Where these sizes come from</summary><p id="fam-prov" style="color:var(--muted);margin:4px 0 0"></p></details>
+      </div>
+      <h2 style="margin-top:18px">Layout</h2>
+      <div class="field">
+        <div class="seg" role="group" aria-label="Layout mode"><button id="l-auto" class="on" type="button">Auto spacing</button><button id="l-pitch" type="button">Fixed pitch</button><button id="l-width" type="button">Total width</button></div>
+      </div>
+      <div class="field" id="f-pitch" hidden>
+        <label for="pitch">Slot pitch</label>
+        <div class="row"><input type="range" id="pitch-r" min="8" max="60" step="0.5" value="20"><input type="number" id="pitch" min="8" max="60" step="0.5" value="20"> mm</div>
+        <small>Centre-to-centre, left to right. The geometry rejects a pitch that collides the slots.</small>
+      </div>
+      <div class="field" id="f-width" hidden>
+        <label for="width">Rack width <span id="width-in"></span></label>
+        <div class="row"><input type="range" id="width-r" min="40" max="220" step="1" value="180"><input type="number" id="width" min="40" max="220" step="1" value="180"> mm</div>
+        <small>Along the wall, slots spread evenly. Prints as the part's height (max 220 mm).</small>
+      </div>
+      <h2 style="margin-top:18px">Retention</h2>
+      <div class="field">
+        <div class="seg" role="group" aria-label="Retention mode"><button id="r-auto" class="on" type="button">Family default</button><button id="r-snap" type="button">Snap bores</button><button id="r-cradle" type="button">Open cradles</button></div>
+        <small><b>Snap bores</b> capture the tool in a closed bore (hex bores also anti-rotate a hex key). <b>Open cradles</b> are pushed up from below and held by gravity + friction. Retention is empirical: print the fit coupon (piece B2) before trusting either.</small>
+      </div>
+    </section>
+
+    <section aria-label="Preview and export">
+      <div class="view" id="view">
+        <div class="tools"><div class="seg" role="group" aria-label="View"><button id="v-mount" class="on" type="button">On the wall</button><button id="v-print" type="button">As printed</button></div></div>
+        <div class="status" id="status">Loading Python (first visit downloads ~15 MB, then it's cached)…</div>
+      </div>
+      <div class="stats" id="stats" aria-live="polite"></div>
+      <div class="actions">
+        <button class="btn" id="dl-3mf" disabled>Download 3MF (PrusaSlicer project)</button>
+        <button class="btn ghost" id="dl-stl" disabled>Download STL</button>
+      </div>
+      <p class="note">The preview and the exports are the extruded rack face; the slathook bar (and a second hook one slot down when the rack is taller than 125 mm) is unioned on by the CLI generator, <code>rack/rack_gen.py</code>. The 3MF carries the repo's standard print settings: Prusa MK4/MK4S, 0.6 mm high-flow nozzle, PETG, 0.40 mm layers. The rack prints standing on its bottom edge, so the along-wall width becomes the print height (max 220 mm) and the socket axes print horizontally — teardrop the round tops if your slicer needs it.</p>
+    </section>
+  </div>
+</main>
+<footer>Part of <a href="https://github.com/nick-pape/slatwall-accessories">slatwall-accessories</a>. Tool sizes are nominal defaults, not measurements of your tools — measure your own. Socket fits are simulated; printed retention is decided by the fit coupon.</footer>
+<script type="module" src="rack.js"></script>
+</body>
+</html>

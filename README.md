@@ -146,6 +146,24 @@ The loads are light — no FEA rating, unlike the shelf bracket. Rebuild everyth
 with mid-depth solid probes (not just the nominal arithmetic), chamfer/flare presence,
 walls, and tilt-in for every hanging variant.
 
+## Hand-tool rack (`rack/`)
+
+A parametric socket/cradle rack for hex keys, driver bits, screwdriver shafts, wrenches and
+pliers — configurable **in the browser** on the Pages site (`site/rack/`): pick the family and
+which tools it carries, the layout (auto spacing, fixed pitch or total width) and the retention
+(snap bores vs. open cradles), and it generates the face live and exports STL or a
+ready-to-slice 3MF. It runs the same shared geometry the CLI generator uses —
+[`rack/rack_geom.py`](rack/rack_geom.py), pure Python, no CAD kernel — in Pyodide. The
+tool-size dataset ([`rack/sizes.json`](rack/sizes.json), with provenance per family) and the
+module constants are precomputed offline into `site/rack/table.json` with
+`uv run python rack/rack_table.py`; the site is assembled by `tools/build_site.py` and deployed
+via GitHub Actions.
+
+The preview and the exports are the extruded face only: the slathook bar (and a second hook one
+slot down when the rack is taller than 125 mm) is unioned on by the CLI generator
+(`rack/rack_gen.py`, piece B2). Retention is empirical — print the fit coupon before trusting a
+socket — and the sizes are nominal defaults, not measurements of your tools.
+
 ## Shelf bracket study (`bracket/`)
 
 A physics-driven search for the strongest shelf bracket per gram of plastic: a small 2D FEA
@@ -192,6 +210,7 @@ hook/       generated hook files: DXF/SVG profile, STEP bodies, fit-test STL + 3
 ptfe/       PTFE parts: ptfe_mount.py, stl/, print plate 3MF
 keepers/    small-parts keepers: keeper_gen.py, stl/ (bore + slot keepers, fit coupon)
 spool/      filament spool holder: spool_holder.py, stl/, print plate 3MF
+rack/       hand-tool rack: shared geometry (rack_geom.py), tool dataset, browser table generator
 bracket/    shelf bracket study: FEA solver, optimizers, designs, report
 tools/      make_3mf.py (packs STLs into a PrusaSlicer project), render.py, prusa/*.ini configs
 docs/img/   README images

@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from build123d import *
 
 from slathook import NECK_TOP, hooked_body, on_side
+from snapfit import chamfered_bore, snap_axle, sleeve as snapfit_sleeve
 
 # ---------------- PTFE ----------------
 PTFE_HOLE = 4.4      # 4 mm OD tube, sliding fit (4.2 printed too tight in PETG)
@@ -72,56 +73,22 @@ def swivel_guide(n=5) -> Part:
         fillet(p.edges().group_by(Axis.Z)[-1], radius=1.0)      # back face (top in print)
         chamfer(p.edges().group_by(Axis.Z)[0], length=0.5)      # bed edge: chamfer, no elephant foot
         zc = GUIDE_T / 2
-        r = PTFE_HOLE / 2
         for i in range(n):
             x = (i - (n - 1) / 2) * PITCH
             # round through-hole, chamfered at both ends -- same as the plain sleeves
-            with Locations(Location((x, GUIDE_LEN / 2, zc), (-90, 0, 0))):
-                CounterSinkHole(radius=r, counter_sink_radius=r + ENTRY_CHAMFER,
-                                depth=GUIDE_LEN, counter_sink_angle=90)
-            with Locations(Location((x, -GUIDE_LEN / 2, zc), (90, 0, 0))):
-                CounterSinkHole(radius=r, counter_sink_radius=r + ENTRY_CHAMFER,
-                                depth=0.01, counter_sink_angle=90)
-        with Locations((0, 0, GUIDE_T)):
-            Cylinder(WASHER_D / 2, WASHER_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        z0 = GUIDE_T + WASHER_H
-        shaft_len = GAP + (BODY_D - CB_DEPTH) + 0.3
-        with Locations((0, 0, z0 - 0.01)):
-            Cylinder(AXLE_D / 2, shaft_len + 0.01, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        # small root fillet where the axle meets the washer (stress relief)
-        root = [e for e in p.edges().filter_by(GeomType.CIRCLE)
-                if abs(e.center().Z - z0) < 0.02 and abs(e.radius - AXLE_D / 2) < 0.01]
-        fillet(root, radius=0.5)
-        zb = z0 + shaft_len
-        with BuildSketch(Plane.XZ):
-            Polygon((0, zb), (BARB_D / 2, zb), (BARB_D / 2, zb + 0.8),
-                    (AXLE_D / 2 - 0.9, zb + BARB_LEN), (0, zb + BARB_LEN), align=None)
-        revolve(axis=Axis.Z)
-        with Locations((0, 0, zb + BARB_LEN)):
-            Box(SLIT_W, BARB_D + 2, shaft_len + BARB_LEN - 1.5,
-                align=(Align.CENTER, Align.CENTER, Align.MAX), mode=Mode.SUBTRACT)
+            chamfered_bore(Location((x, GUIDE_LEN / 2, zc), (-90, 0, 0)),
+                           PTFE_HOLE, ENTRY_CHAMFER, GUIDE_LEN,
+                           Location((x, -GUIDE_LEN / 2, zc), (90, 0, 0)))
+        # split snap axle on the guide top: push it in from the front until it clicks
+        snap_axle(p, GUIDE_T, shaft_d=AXLE_D, shaft_len=GAP + (BODY_D - CB_DEPTH) + 0.3,
+                  washer_d=WASHER_D, washer_h=WASHER_H,
+                  barb_d=BARB_D, barb_len=BARB_LEN, slit_w=SLIT_W)
     return p.part
 
 
 def sleeve(n) -> Part:
     """Standalone bundling sleeve: n tubes in a row. Built tube-axis-up (print orientation)."""
-    w = (n - 1) * PITCH + PTFE_HOLE + 2 * SLEEVE_WALL
-    t = PTFE_HOLE + 2 * SLEEVE_WALL
-    r = PTFE_HOLE / 2
-    with BuildPart() as p:
-        Box(w, t, SLEEVE_LEN, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        fillet(p.edges().filter_by(Axis.Z), radius=t / 2 - 0.01)
-        fillet(p.edges().group_by(Axis.Z)[-1], radius=0.8)
-        chamfer(p.edges().group_by(Axis.Z)[0], length=0.5)
-        for i in range(n):
-            x = (i - (n - 1) / 2) * PITCH
-            with Locations(Location((x, 0, SLEEVE_LEN), (0, 0, 0))):
-                CounterSinkHole(radius=r, counter_sink_radius=r + ENTRY_CHAMFER,
-                                depth=SLEEVE_LEN, counter_sink_angle=90)
-            with Locations(Location((x, 0, 0), (180, 0, 0))):
-                CounterSinkHole(radius=r, counter_sink_radius=r + ENTRY_CHAMFER,
-                                depth=0.01, counter_sink_angle=90)
-    return p.part
+    return snapfit_sleeve(n, PTFE_HOLE, PITCH, SLEEVE_LEN, SLEEVE_WALL, ENTRY_CHAMFER)
 
 
 if __name__ == "__main__":

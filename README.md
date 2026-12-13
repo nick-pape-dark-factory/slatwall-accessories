@@ -29,6 +29,12 @@ All STLs are in print orientation, with no supports needed.
 | <img src="docs/img/keeper_microsd.png" width="160"> | [`keepers/stl/keeper_microsd.stl`](keepers/stl/keeper_microsd.stl) | Hanging keeper with 2 flared slots for microSD cards. |
 | <img src="docs/img/keeper_label.png" width="160"> | [`keepers/stl/keeper_label.stl`](keepers/stl/keeper_label.stl) | Hanging keeper with 1 flared slot for a stack of labels/tags. |
 | <img src="docs/img/keeper_fit_test.png" width="160"> | [`keepers/stl/keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) | Insert-force coupon for the bore keepers: 9 bores sweeping ±0.3 mm around each connector's shipped bore (nominal + 0.2 mm), so the middle bore of each family is exactly what the keepers ship at. Print it first, find the bore that holds with a firm but one-hand pull, and read that result as an offset on the 0.2 mm fit for your keepers. |
+| <img src="docs/img/rack_hex.png" width="160"> | [`rack/stl/rack_hex.stl`](rack/stl/rack_hex.stl) | Hand-tool rack with 9 hex-key sockets (1.5–10 mm, DIN 911). The hex bores also keep the keys from rotating. Prints on its side; the full-width hook band needs no support. |
+| <img src="docs/img/rack_bits.png" width="160"> | [`rack/stl/rack_bits.stl`](rack/stl/rack_bits.stl) | Rack for 1/4″ hex driver bits: one socket size (6.35 mm shank) holds a whole bit set by the shank, business end free. |
+| <img src="docs/img/rack_driver.png" width="160"> | [`rack/stl/rack_driver.stl`](rack/stl/rack_driver.stl) | Rack for round driver shafts (precision 4 mm, standard 6 mm, heavy/stubby 8 mm). |
+| <img src="docs/img/rack_wrench.png" width="160"> | [`rack/stl/rack_wrench.stl`](rack/stl/rack_wrench.stl) | Rack with 10 open cradles for combination wrenches (metric 6–19 mm + SAE 1/4–5/8″). Tools push up from below and rest on the rounded seats. |
+| <img src="docs/img/rack_pliers.png" width="160"> | [`rack/stl/rack_pliers.stl`](rack/stl/rack_pliers.stl) | Rack with 3 open cradles for pliers (needle-nose, combination, linesman heads). |
+| <img src="docs/img/rack_fit_coupon.png" width="160"> | [`rack/stl/rack_fit_coupon.stl`](rack/stl/rack_fit_coupon.stl) | Retention fit coupon for the rack: 6 sockets + 3 cradle notches sweeping ±0.2 mm (sockets) / ±0.4 mm (cradles) around the shipped clearances — the middle feature of each sweep is exactly what the racks ship at. Print it first, find the feature that holds your tools, and read it as an offset on the clearance. |
 
 PTFE holes are 4.4 mm (a sliding fit for 4 mm OD tube in PETG) at 6.6 mm pitch, chamfered at both ends.
 
@@ -42,6 +48,8 @@ Ready-made PrusaSlicer projects (MK4 Input Shaper, HF0.6 nozzle, Prusament PETG,
   0.40 mm structural PETG.
 - [`keepers/out/print/keepers_plate.3mf`](keepers/out/print/keepers_plate.3mf): the whole keeper
   family — 2× each hanging keeper plus the fit coupon — 0.40 mm layers.
+- [`rack/out/print/rack_plate.3mf`](rack/out/print/rack_plate.3mf): all five family racks plus the
+  retention fit coupon. 0.20 mm layers.
 
 ## Filament spool holder (`spool/`)
 
@@ -165,10 +173,36 @@ module constants are precomputed offline into `site/rack/table.json` with
 `uv run python rack/rack_table.py`; the site is assembled by `tools/build_site.py` and deployed
 via GitHub Actions.
 
-The preview and the exports are the extruded face only: the slathook bar (and a second hook one
-slot down when the rack is taller than 125 mm) is unioned on by the CLI generator
-(`rack/rack_gen.py`, piece B2). Retention is empirical — print the fit coupon before trusting a
-socket — and the sizes are nominal defaults, not measurements of your tools.
+The browser preview and export are the extruded face only — the verified slathook bar
+(`slathook.hook_part`, plus a second hook one slot down when the rack is taller than 125 mm) is
+unioned on by the CLI generator [`rack/rack_gen.py`](rack/rack_gen.py), which extrudes the same
+face profile and exports the STLs. Slot width/pitch/count/retention are parametric on its CLI:
+`uv run python rack/rack_gen.py hex --count 4 --width 120`.
+
+Two retention modes, decided per family in the dataset:
+
+- **Snap sockets** (hex keys, bits, drivers): closed bores at tool size + 0.4 mm, chamfered at
+  both ends. The hex bores also keep hex keys from rotating.
+- **Open cradles** (wrenches, pliers): round-bottomed U pockets at tool size + 0.8 mm with
+  flared mouths; the tool is pushed up from below and rests on the rounded seat (gravity +
+  friction).
+
+Retention is empirical, so [`rack_fit_coupon.stl`](rack/stl/rack_fit_coupon.stl) sweeps both
+clearances around the shipped defaults — the middle socket/notch of each sweep is exactly the
+geometry the racks ship at, and the winning coupon feature reads back as an offset on
+`SOCKET_CLEARANCE` / `CRADLE_CLEARANCE`. Until the coupon decides, the sizes are nominal
+defaults, not measurements of your tools.
+
+**Print orientation:** the rack prints on its side (`slathook.on_side` — the face stands
+vertical, the rack width becomes the print height; keep width ≤ 220 mm so it prints in one
+piece, wider racks split into modular tiles). The hook band runs the full face width on
+purpose: as a vertical fin it prints support-free, where a narrow centred band would leave the
+hook's underside as a ~15 mm horizontal overhang at mid-print. The bore/cradle axes print
+horizontally — same note as the keepers: teardrop the round tops when extruding if your
+slicer needs it. Rebuild everything with `uv run python rack/rack_gen.py`; its `__main__`
+self-checks probe the *built* solids (bores open and built-sized, chamfered entries, cradles
+open with walls, hook band solid, nothing above `NECK_TOP` in front of the wall) and run the
+tilt-in across the whole lip range before exporting.
 
 ## Shelf bracket study (`bracket/`)
 
@@ -216,7 +250,8 @@ hook/       generated hook files: DXF/SVG profile, STEP bodies, fit-test STL + 3
 ptfe/       PTFE parts: ptfe_mount.py, stl/, print plate 3MF
 keepers/    small-parts keepers: keeper_gen.py, stl/, out/print/ print plate 3MF
 spool/      filament spool holder: spool_holder.py, stl/, print plate 3MF
-rack/       hand-tool rack: shared geometry (rack_geom.py), tool dataset, browser table generator
+rack/       hand-tool rack: shared geometry (rack_geom.py), tool dataset, rack_gen.py,
+            stl/ (one rack per family + fit coupon), out/print/ plate 3MF, browser table
 bracket/    shelf bracket study: FEA solver, optimizers, designs, report
 tools/      make_3mf.py (packs STLs into a PrusaSlicer project), render.py, prusa/*.ini configs
 docs/img/   README images

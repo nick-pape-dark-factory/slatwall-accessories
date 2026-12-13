@@ -26,7 +26,9 @@ All STLs are in print orientation, with no supports needed.
 | | [`keepers/stl/keeper_sd.stl`](keepers/stl/keeper_sd.stl) | Hanging keeper with 1 flared slot for an SD card. |
 | | [`keepers/stl/keeper_microsd.stl`](keepers/stl/keeper_microsd.stl) | Hanging keeper with 2 flared slots for microSD cards. |
 | | [`keepers/stl/keeper_label.stl`](keepers/stl/keeper_label.stl) | Hanging keeper with 1 flared slot for a stack of labels/tags. |
-| | [`keepers/stl/keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) | Insert-force coupon for the bore keepers: 9 bores sweeping the fit around each connector's nominal. Print it first, find the bore that holds with a firm but one-hand pull, and use that fit for your keepers. |
+| | [`keepers/stl/keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) | Insert-force coupon for the bore keepers: 9 bores sweeping ±0.3 mm around each connector's shipped bore (nominal + 0.2 mm), so the middle bore of each family is exactly what the keepers ship at. Print it first, find the bore that holds with a firm but one-hand pull, and read that result as an offset on the 0.2 mm fit for your keepers. |
+
+*(Keeper previews arrive with the C2 print outputs.)*
 
 PTFE holes are 4.4 mm (a sliding fit for 4 mm OD tube in PETG) at 6.6 mm pitch, chamfered at both ends.
 
@@ -92,14 +94,23 @@ Two retention mechanisms, both extensions of the proven chamfered-bore language:
   through-bore from the front and held by friction. The bore starts at the plug's nominal
   cross-section + 0.2 mm — but printed fits are empirical, so print
   [`keeper_fit_test.stl`](keepers/stl/keeper_fit_test.stl) first: it sweeps ±0.3 mm around
-  each family's nominal (left to right: USB-C, Lightning, barrel, three bores each) and tells
-  you which fit holds with a firm but one-hand pull.
+  each family's shipped bore (nominal + 0.2 mm; left to right: USB-C, Lightning, barrel,
+  three bores each), so the middle bore of each family is exactly the shipped geometry and
+  the winning bore reads back as an offset on the 0.2 mm fit for that family.
 - **Slot keepers** (SD, microSD, labels/tags): the part stands in an open-top slot with 45°
   lead-in flares, held by slot friction and gravity, protruding far enough to grab.
 
+**Print orientation, and what the coupon does and doesn't measure:** the hanging keepers
+print bore-axis-horizontal (on their side), while the coupon prints bore-axis-up like a
+sleeve. So the coupon measures ideal roundness, but the keepers' horizontal bores (up to
+9.1 mm) can sag slightly at the top of the hole — if your slicer needs it, teardrop the
+round tops when extruding, the same guidance `rack/rack_geom.py` gives for its horizontal
+holes.
+
 The loads are light — no FEA rating, unlike the shelf bracket. Rebuild everything with
-`uv run python keepers/keeper_gen.py`; its `__main__` re-checks bore sizes against the nominal
-connector dimensions, chamfer/flare presence, walls, and tilt-in for every hanging variant.
+`uv run python keepers/keeper_gen.py`; its `__main__` re-checks the *built* bore diameters
+with mid-depth solid probes (not just the nominal arithmetic), chamfer/flare presence,
+walls, and tilt-in for every hanging variant.
 
 ## Shelf bracket study (`bracket/`)
 

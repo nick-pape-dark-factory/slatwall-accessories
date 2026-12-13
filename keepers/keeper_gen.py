@@ -28,10 +28,12 @@ Outputs (in keepers/stl), all in print orientation, no supports:
   keeper_sd.stl         1 slot, SD card
   keeper_microsd.stl    2 slots, microSD cards
   keeper_label.stl       1 slot, label/tag stack
-  keeper_fit_test.stl  insert-force coupon: 9 bores (nominal -0.3 / 0 / +0.3 for
-                        each connector family, left to right: USB-C, Lightning,
-                        barrel), prints like a sleeve. The repo treats fit tests
-                        as ground truth -- this picks the real bore fit.
+  keeper_fit_test.stl  insert-force coupon: 9 bores (shipped bore -0.3 / 0 /
+                        +0.3 for each connector family, left to right: USB-C,
+                        Lightning, barrel; the middle bore is exactly the
+                        shipped nominal + KEEPER_FIT geometry), prints like a
+                        sleeve. The repo treats fit tests as ground truth --
+                        this picks the real bore fit.
 
 Self-check (builds, verifies, exports):  python keepers/keeper_gen.py
 """
@@ -61,7 +63,10 @@ CONNECTORS = {
     "barrel": 5.5,     # 5.5 x 2.1 mm DC barrel plug
 }
 KEEPER_FIT = 0.2      # keeper bore = nominal + this; the coupon sweeps the real fit
-COUPON_STEPS = (-0.3, 0.0, 0.3)  # coupon bores around each nominal
+COUPON_STEPS = (-0.3, 0.0, 0.3)  # coupon bores around each family's shipped bore
+                                 # (nominal + KEEPER_FIT), so the middle bore is
+                                 # the exact shipped geometry and a winning bore
+                                 # reads back as a fit offset on KEEPER_FIT.
 COUPON_LEN = 12.0
 # ---------------- slot keepers ----------------
 # (width, thickness, slot depth) of the retained part; slot = part + CARD_FIT.
@@ -82,7 +87,11 @@ def bore_keeper(n: int, bore_d: float) -> Part:
     with p:
         for i in range(n):
             x = (i - (n - 1) / 2) * (bore_d + WEB)
-            chamfered_bore(Location((x, BODY_D, zc), (-90, 0, 0)), bore_d, BORE_CHAMFER, BODY_D)
+            # explicit exit_loc: the derived placement carries ~1e-15 mm
+            # rotation rounding (snapfit.chamfered_bore docstring), so every
+            # call site here passes it explicitly, like fit_coupon does.
+            chamfered_bore(Location((x, BODY_D, zc), (-90, 0, 0)), bore_d, BORE_CHAMFER, BODY_D,
+                           Location((x, 0, zc), (90, 0, 0)))
     return p.part
 
 
@@ -118,10 +127,17 @@ def slot_keeper(n: int, slot_w: float, slot_t: float, depth: float) -> Part:
 
 def fit_coupon() -> Part:
     """Insert-force retention coupon: one row of chamfered bores sweeping the fit
-    around each connector family's nominal. Built bore-axis-up (print orientation),
-    like snapfit.sleeve. Order left to right: USB-C (-0.3, 0, +0.3), Lightning,
-    barrel -- each at nominal -0.3 / nominal / nominal + 0.3 mm."""
-    bores = [nom + s for nom in CONNECTORS.values() for s in COUPON_STEPS]
+    around each connector family's *shipped* bore (nominal + KEEPER_FIT), so the
+    middle bore of each family is exactly the geometry the keepers ship at -- a
+    winning coupon bore reads back directly as an offset on KEEPER_FIT for that
+    family. Built bore-axis-up (print orientation), like snapfit.sleeve. Order
+    left to right: USB-C, Lightning, barrel -- each at shipped -0.3 / shipped /
+    shipped + 0.3 mm.
+
+    The exit_loc is passed explicitly (not derived): the derived placement
+    carries ~1e-15 mm rotation rounding, and this file passes it at every
+    chamfered_bore call site (see bore_keeper)."""
+    bores = [nom + KEEPER_FIT + s for nom in CONNECTORS.values() for s in COUPON_STEPS]
     pitch = max(bores) + WEB
     w = (len(bores) - 1) * pitch + max(bores) + 2 * WALL
     t = max(bores) + 2 * WALL
@@ -181,6 +197,15 @@ if __name__ == "__main__":
             x = (i - (n - 1) / 2) * (bore + WEB)
             probe = Cylinder(0.3, 200, rotation=(90, 0, 0)).moved(Location((x, 0, zc)))
             assert overlap(part, probe) < 1e-3, f"{fam} bore {i} blocked"
+            # built diameter, not just arithmetic: mid-depth (clear of the
+            # 1.0 mm entry chamfers) a solid of bore/2 - 0.1 must fit inside the
+            # bore, and a ring straddling bore/2 must hit material --
+            # the same way rack_geom checks hole bounds against size + clearance
+            at_mid = lambda c: c.moved(Location((x, BODY_D / 2, zc)))
+            clear = Cylinder(bore / 2 - 0.1, 1.0, rotation=(90, 0, 0))
+            assert overlap(part, at_mid(clear)) < 1e-3, f"{fam} bore {i} undersized"
+            ring = at_mid(Cylinder(bore / 2 + 0.1, 1.0, rotation=(90, 0, 0)) - clear)
+            assert overlap(part, ring) > 1e-3, f"{fam} bore {i} oversized"
             # chamfered entries: a probe ring just inside each face stays clear
             for yy in (BODY_D - 0.15, 0.15):
                 ring = Cylinder(bore / 2 + 0.3, 0.2, rotation=(90, 0, 0)).moved(Location((x, yy, zc)))
@@ -216,18 +241,30 @@ if __name__ == "__main__":
     # ---- coupon: 9 bores, open, chamfered both ends, right width ----
     coupon = parts["keeper_fit_test"]
     assert coupon.is_valid, "coupon invalid"
-    c_bores = [nom + s for nom in CONNECTORS.values() for s in COUPON_STEPS]
+    c_bores = [nom + KEEPER_FIT + s for nom in CONNECTORS.values() for s in COUPON_STEPS]
+    # the shipped default must be on the coupon: middle bore of each family is
+    # exactly the keeper geometry (nominal + KEEPER_FIT)
+    for nom in CONNECTORS.values():
+        assert nom + KEEPER_FIT in c_bores, "coupon does not test the shipped fit"
     pitch = max(c_bores) + WEB
     assert abs(coupon.bounding_box().size.X - ((len(c_bores) - 1) * pitch + max(c_bores) + 2 * WALL)) < 1e-6, "coupon width"
     for i, d in enumerate(c_bores):
         x = (i - (len(c_bores) - 1) / 2) * pitch
         probe = Cylinder(0.3, 200).moved(Location((x, 0, 0)))
         assert overlap(coupon, probe) < 1e-3, f"coupon bore {i} blocked"
+        # built diameter at mid-depth (clear of the entry chamfers), same
+        # solid-probe pattern as the bore keepers above
+        clear = Cylinder(d / 2 - 0.1, 1.0).moved(Location((x, 0, COUPON_LEN / 2)))
+        assert overlap(coupon, clear) < 1e-3, f"coupon bore {i} undersized"
+        ring = (Cylinder(d / 2 + 0.1, 1.0) - Cylinder(d / 2 - 0.1, 1.0)).moved(
+            Location((x, 0, COUPON_LEN / 2)))
+        assert overlap(coupon, ring) > 1e-3, f"coupon bore {i} oversized"
         for zz in (0.15, COUPON_LEN - 0.15):
             ring = Cylinder(d / 2 + 0.3, 0.2).moved(Location((x, 0, zz)))
             assert overlap(coupon, ring) < 1e-3, f"coupon bore {i} entry not chamfered at z={zz}"
     print(f"keeper_fit_test  {len(c_bores)} bores "
-          f"({', '.join(f'{d:.1f}' for d in c_bores)}), open, chamfered both ends")
+          f"({', '.join(f'{d:.1f}' for d in c_bores)}), open, chamfered both ends, "
+          f"middle-of-each-family = shipped fit")
 
     # ---- tilt-in: every hanging variant, across the whole lip range ----
     tilt_cache = {}

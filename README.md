@@ -20,6 +20,8 @@ All STLs are in print orientation, with no supports needed.
 | <img src="docs/img/sleeve_4.png" width="160"> | [`ptfe/stl/sleeve_4.stl`](ptfe/stl/sleeve_4.stl) | Standalone bundling sleeve for 4 tubes. |
 | <img src="docs/img/sleeve_5.png" width="160"> | [`ptfe/stl/sleeve_5.stl`](ptfe/stl/sleeve_5.stl) | Standalone bundling sleeve for 5 tubes. |
 | <img src="docs/img/fit_test.png" width="160"> | [`hook/fit_test.stl`](hook/fit_test.stl) | Hook fit coupon. It prints in a few minutes; check it seats and doesn't wobble before you print real parts. |
+| <img src="docs/img/spool_bracket.png" width="160"> | [`spool/stl/spool_bracket.stl`](spool/stl/spool_bracket.stl) | Filament-spool holder bracket. Hooks into a slatwall slot and hangs below it, with a bore + rear counterbore for the axle's snap barb. Prints on its side. |
+| <img src="docs/img/spool_axle.png" width="160"> | [`spool/stl/spool_axle.stl`](spool/stl/spool_axle.stl) | Split snap axle for a ~1 kg spool. The spool rides on the journal and unwinds freely; push the axle in from the front until it clicks. Prints standing, no supports. |
 | | [`keepers/stl/keeper_usbc.stl`](keepers/stl/keeper_usbc.stl) | Hanging keeper with 2 chamfered bores for USB-C plug ends. Push the plug in from the front; friction holds it. |
 | | [`keepers/stl/keeper_lightning.stl`](keepers/stl/keeper_lightning.stl) | Hanging keeper with 2 bores for Lightning plug ends. |
 | | [`keepers/stl/keeper_barrel.stl`](keepers/stl/keeper_barrel.stl) | Hanging keeper with 2 bores for 5.5 × 2.1 mm DC barrel plugs. |
@@ -38,6 +40,38 @@ Ready-made PrusaSlicer projects (MK4 Input Shaper, HF0.6 nozzle, Prusament PETG,
 - [`ptfe/slatwall_ptfe_plate.3mf`](ptfe/slatwall_ptfe_plate.3mf): 4× 2-tube, 2× 3-tube, 2× 4-tube and
   4× 5-tube sleeves, plus 4 swivel sets. 0.15 mm layers, about 6 h.
 - [`hook/hook_fit_test.3mf`](hook/hook_fit_test.3mf): the fit coupon at 0.40 mm layers.
+- [`spool/out/print/spool_plate.3mf`](spool/out/print/spool_plate.3mf): spool bracket + snap axle,
+  0.40 mm structural PETG.
+
+## Filament spool holder (`spool/`)
+
+A bracket that hangs below a slatwall slot carries a ~1 kg spool on a printed split snap
+axle — the same barb/washer/chamfered-bore mechanism as the PTFE swivel guide, at the same
+proven scale on the wall side. Hang the bracket, push the axle in from the front until it
+clicks, then slide the spool on from the front; it unwinds freely. To change spools, slide
+the old one back off — the axle stays in the bracket.
+
+Default set: a 200 mm OD × 60 mm wide spool with a 50 mm hub hole. Common 200 mm 1 kg spools
+run 50–55 mm hub holes (the Prusa hub is ~51 mm), so **measure your spool** — every key
+dimension is a module constant in [`spool/spool_holder.py`](spool/spool_holder.py), and the
+self-checks re-verify the fit at whatever values you set:
+
+```sh
+uv run python spool/spool_holder.py    # regenerates both STLs + runs the self-checks
+```
+
+- **One hook, not two:** the body hangs 22 mm below the slot — far under the ~125 mm
+  two-hook rule — and the spool is centred on the wall, so nothing twists the bracket about
+  its normal. The forward tip load rides on the hook lip, the same load path the shelves use.
+- **No published load rating (yet):** the sustained-load creep/buckling solve is a separate
+  piece ([issue #4](https://github.com/nick-pape-dark-factory/slatwall-accessories/issues/4)).
+  PETG creeps under sustained load — this is a shop organizer, not a crane; load-test before
+  you trust it, and keep it out of hot sun.
+- **Guide eye and "remaining filament" window: descoped.** On an open wall holder the
+  filament feeds straight off the spool rim, and an eye on the bracket would sit behind the
+  spool disc; a window would need a cover part.
+- Print notes: Prusament PETG, 0.40 mm layers, 3 perimeters (structural config). The axle
+  prints standing journal-down, the bracket on its side; both are support-free.
 
 ## The hook: reuse it for anything
 
@@ -157,6 +191,7 @@ slathook/   the reusable hook package: hook.py (profile + helpers), tiltsim.py, 
 hook/       generated hook files: DXF/SVG profile, STEP bodies, fit-test STL + 3MF
 ptfe/       PTFE parts: ptfe_mount.py, stl/, print plate 3MF
 keepers/    small-parts keepers: keeper_gen.py, stl/ (bore + slot keepers, fit coupon)
+spool/      filament spool holder: spool_holder.py, stl/, print plate 3MF
 bracket/    shelf bracket study: FEA solver, optimizers, designs, report
 tools/      make_3mf.py (packs STLs into a PrusaSlicer project), render.py, prusa/*.ini configs
 docs/img/   README images

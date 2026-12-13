@@ -35,6 +35,8 @@ from slathook.profile import NECK_TOP, SLOT_OPEN, SLOT_PITCH
 
 TOP = NECK_TOP            # face top = top of the hook bar; nothing in front of the wall may rise above it
 MAX_WIDTH = 220.0         # print-height cap when standing on the bed (MK4); wider = modular tiles
+MAX_HEIGHT = 200.0        # face-height cap: the spec's part limit is 220 mm; 200 is conservative
+                          # against the bed's 210 mm Y when the face prints on its side
 EDGE = 6.0                # face margin around the outermost sockets
 CORNER_R = 3.0            # rounded face corners (bed-edge elephant foot is B2's chamfer work)
 WEB = 2.4                 # material between adjacent sockets/cradles (>= 4 lines at the 0.6 mm nozzle)
@@ -46,6 +48,8 @@ CRADLE_SEAT = -18.0      # cradle seat centre line: the rounded end the tool bot
 CRADLE_LEN = 16.0        # cradle mouth (plate bottom edge) to seat centre
 FLARE = 1.5              # lead-in flare per side at the cradle mouth
 FLARE_H = 4.0            # flare height
+# "hex"/"round" are bore cross-sections; "cradle" is a family hint (open-pocket tools) --
+# a cradle-family tool overridden to retention="snap" falls back to a round bore
 SHAPES = ("hex", "round", "cradle")
 RETENTIONS = ("snap", "cradle")
 TALL = 125.0             # bodies taller than this want a second hook at SLOT_PITCH (slathook rule)
@@ -87,13 +91,15 @@ def bore_profile(tool, clearance=SOCKET_CLEARANCE):
     return Point(0.0, 0.0).buffer(f / 2.0, quad_segs=48)
 
 
-def cradle_void(tool, clearance=CRADLE_CLEARANCE, seat=CRADLE_SEAT, length=CRADLE_LEN,
+def cradle_void(tool, clearance=CRADLE_CLEARANCE, length=CRADLE_LEN,
                 z_mouth=0.0, flare=FLARE, flare_h=FLARE_H):
     """Open cradle pocket for `tool` at x = 0: a round-bottomed U with a flared mouth. The tool
     is pushed up from below (the mouth sits on the plate's bottom edge), its jaw/head region is
-    captured by the walls and bottoms out on the rounded seat. The void extends 1 mm below the
-    mouth so the difference opens the notch cleanly through the edge."""
+    captured by the walls and bottoms out on the rounded seat. The seat sits `length` above the
+    mouth, so the caller's `bots = seat - length` and this void can never drift apart. The void
+    extends 1 mm below the mouth so the difference opens the notch cleanly through the edge."""
     w = tool["size"] + clearance
+    seat = z_mouth + length
     body = LineString([(0.0, z_mouth - 1.0), (0.0, seat)]).buffer(w / 2.0, cap_style=1)
     mouth = Polygon([(-w / 2 - flare, z_mouth), (w / 2 + flare, z_mouth),
                      (w / 2, z_mouth + flare_h), (-w / 2, z_mouth + flare_h)])
@@ -125,15 +131,17 @@ def rack_profile(tools, width=None, pitch=None, retention=None, clearance=None, 
 
     Parametric knobs: count = len(tools); width/pitch None = auto (per-tool extents + web);
     retention overrides the per-tool default ("snap" closes a bore, "cradle" cuts an open
-    pocket); clearance overrides the per-retention defaults. Raises ValueError when the slots
-    would collide, the width is out of the printable range, or the cradles reach the socket
-    row or the hook band."""
+    pocket); a single clearance value overrides both per-retention defaults. Raises ValueError
+    when the slots would collide, the width is out of the printable range, or the cradles reach
+    the socket row or the hook band."""
     if not tools:
         raise ValueError("rack needs at least one tool")
     tools = [dict(t) for t in tools]
     for t in tools:
         if not t.get("size", 0) > 0:
             raise ValueError(f"tool {t.get('name', '?')!r} needs a positive size")
+        if not t.get("name"):
+            raise ValueError(f"tool of size {t['size']:g} mm needs a name")
     ret = []
     for t in tools:
         r = retention or t.get("retention")            # the call knob beats the dataset default
@@ -155,9 +163,6 @@ def rack_profile(tools, width=None, pitch=None, retention=None, clearance=None, 
         raise ValueError("pitch must be positive")
     if width is not None and width < 2.0 * edge + extents.max():
         raise ValueError(f"width {width:g} mm too narrow for {n} slots (min {2.0 * edge + extents.max():.1f} mm)")
-    if width is not None and width > MAX_WIDTH:
-        raise ValueError(f"width {width:g} mm exceeds the {MAX_WIDTH:g} mm print-height cap -- "
-                         "split the rack into modular tiles")
     if pitch is not None:
         for i in range(n - 1):
             if pitch < (extents[i] + extents[i + 1]) / 2.0 + web:
@@ -175,6 +180,11 @@ def rack_profile(tools, width=None, pitch=None, retention=None, clearance=None, 
         xs = (width - (n - 1) * pitch) / 2.0 + np.arange(n) * pitch
     else:
         xs, width = _auto_positions(extents, web, edge)
+    # the print cap applies to the FINAL width of every layout path (explicit, pitch-only,
+    # auto spacing) -- the pitch-only and auto paths compute it above, so it must be checked here
+    if width > MAX_WIDTH:
+        raise ValueError(f"width {width:g} mm exceeds the {MAX_WIDTH:g} mm print-height cap -- "
+                         "split the rack into modular tiles")
     if xs[0] - extents[0] / 2.0 < edge - 1e-6 or xs[-1] + extents[-1] / 2.0 > width - edge + 1e-6:
         raise ValueError("slots run past the face margins -- widen the rack or lower the count")
 
@@ -194,10 +204,12 @@ def rack_profile(tools, width=None, pitch=None, retention=None, clearance=None, 
             raise ValueError(f"cradle pockets reach up to z = {seat + max(crad_w) / 2.0:.1f}, "
                              f"keep them below z = {-SOCKET_DROP:.1f} (lower CRADLE_SEAT)")
         if snap and seat + max(crad_w) / 2.0 > (z_row - h_max / 2.0) - web:
-            raise ValueError("cradle pockets collide with the socket row (lower CRADLE_SEAT)")
+            raise ValueError("cradle pockets overlap the socket row in z -- this module keeps "
+                             "one retention mode per rack: use a uniform retention (retention= "
+                             "override) or lower CRADLE_SEAT so the cradles stay below the row")
     bots = ([seat - length] if crad else []) + ([z_row - h_max / 2.0 - edge] if snap else [])
     z_bot = min(bots)
-    if TOP - z_bot > 200.0:
+    if TOP - z_bot > MAX_HEIGHT:
         raise ValueError(f"rack {TOP - z_bot:.0f} mm tall exceeds the bed -- split into tiles")
 
     plate = box(0.0, z_bot, width, TOP).buffer(-CORNER_R, join_style=1).buffer(CORNER_R, join_style=1)
@@ -206,10 +218,12 @@ def rack_profile(tools, width=None, pitch=None, retention=None, clearance=None, 
         if r == "snap":
             voids.append(affinity.translate(bore_profile(t, cl["snap"]), x, z_row))
         else:
-            voids.append(affinity.translate(cradle_void(t, cl["cradle"], seat, length, z_bot), x, 0.0))
+            voids.append(affinity.translate(cradle_void(t, cl["cradle"], length, z_bot), x, 0.0))
     face = plate.difference(unary_union(voids))
     if not isinstance(face, Polygon):
         raise ValueError("sockets/cradles split the face into pieces -- raise web/edge or lower the count")
+    if not face.is_valid:
+        raise ValueError("boolean difference produced invalid geometry -- check web/edge/clearances")
     meta = dict(n=n, width=float(width), height=TOP - z_bot, depth=depth, positions=[float(x) for x in xs],
                 retentions=ret, shapes=[t["shape"] for t in tools], names=[t["name"] for t in tools],
                 sizes=[t["size"] for t in tools], extents=[float(e) for e in extents],
@@ -235,7 +249,9 @@ if __name__ == "__main__":
             assert t["name"] and t["size"] > 0, f"{name}: bad tool entry {t!r}"
 
     def holes_of(face):
-        return [Polygon(r) for r in face.interiors]
+        # shapely does not guarantee interior ordering: sort by left edge so each tool pairs
+        # with the right hole and the web check below compares genuinely adjacent sockets
+        return sorted((Polygon(r) for r in face.interiors), key=lambda h: h.bounds[0])
 
     total = 0
     for name, fam in fams.items():
@@ -245,7 +261,7 @@ if __name__ == "__main__":
         assert face.area > 0, f"{name}: empty face"
         assert face.bounds[3] <= TOP + 1e-9, f"{name}: something rises above NECK_TOP (blocks tilt-in)"
         assert meta["width"] <= MAX_WIDTH + 1e-9, f"{name}: rack wider than the bed allows"
-        assert meta["height"] <= 200.0 + 1e-9, f"{name}: rack taller than the bed allows"
+        assert meta["height"] <= MAX_HEIGHT + 1e-9, f"{name}: rack taller than the bed allows"
         assert not meta["second_hook"], f"{name}: hook band rule -- document a second hook"
         # the hook band (z 0..TOP) stays solid across the face for hook_part to union onto
         assert face.covers(box(EDGE, 0.0, meta["width"] - EDGE, TOP)), f"{name}: hook band not solid"
@@ -287,8 +303,12 @@ if __name__ == "__main__":
     face_w, meta_w = rack_profile(hexs, width=180.0)
     assert meta_w["width"] == 180.0 and meta_w["positions"][0] > meta_p["positions"][0] \
         and np.all(np.diff(meta_w["positions"]) > 0), "explicit width not spread"
+    linesman = rack_tools(sizes, "pliers")[-1]
     for bad in (lambda: rack_profile(hexs, pitch=5.0), lambda: rack_profile(hexs, width=250.0),
-                lambda: rack_profile(hexs, width=20.0), lambda: rack_profile([])):
+                lambda: rack_profile(hexs, width=20.0), lambda: rack_profile([]),
+                lambda: rack_profile(hexs, pitch=30.0),        # pitch-only path: 258 mm > cap
+                lambda: rack_profile([linesman] * 8),          # auto spacing: 299 mm > cap
+                lambda: rack_profile([{"size": 6.0}])):        # missing name -> ValueError
         try:
             bad()
             raise AssertionError("bad rack_profile input was accepted")
